@@ -11,3 +11,5 @@ __pycache__/
 *.pyc
 .aider*
 site/**
+hackney-bridge-alerts/node_modules/
+hackney-bridge-alerts/.env

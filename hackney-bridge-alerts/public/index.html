@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hackney Bridge · Order Alerts</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242838;
+      --border: #2e3348;
+      --accent: #f97316;
+      --accent-hover: #ea6a0a;
+      --green: #22c55e;
+      --green-dim: #166534;
+      --yellow: #eab308;
+      --yellow-dim: #713f12;
+      --red: #ef4444;
+      --muted: #64748b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header .logo { font-size: 28px; }
+    header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    header span { font-size: 13px; color: var(--text-muted); margin-left: 6px; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 18px; color: var(--text); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 14px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn-ready { background: var(--green); color: #fff; }
+    .btn-ready:hover:not(:disabled) { background: #16a34a; }
+    .btn-collected { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-collected:hover:not(:disabled) { background: var(--border); }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); }
+    .btn-danger:hover:not(:disabled) { background: #7f1d1d22; }
+
+    .form-row { margin-bottom: 14px; }
+    .form-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+
+    /* Orders list */
+    .order-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .order-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .order-card.status-notified { border-left: 3px solid var(--yellow); }
+    .order-card.status-pending  { border-left: 3px solid var(--muted); }
+
+    .order-id {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .order-info { flex: 1; }
+    .order-info .name { font-weight: 600; font-size: 15px; }
+    .order-info .vendor { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .order-info .items { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-style: italic; }
+    .order-info .phone { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .order-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .status-badge-pending  { background: #1e2a3a; color: var(--muted); }
+    .status-badge-notified { background: var(--yellow-dim); color: var(--yellow); }
+
+    .order-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 14px;
+      max-width: 320px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      animation: slideUp 0.2s ease;
+      z-index: 999;
+    }
+    .toast.success { border-left: 3px solid var(--green); }
+    .toast.error   { border-left: 3px solid var(--red); }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+    .notify-mode-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      background: #1e2a3a;
+      color: var(--accent);
+      margin-left: 10px;
+      letter-spacing: 0.4px;
+    }
+
+    #orderCount {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🌉</div>
+  <div>
+    <h1>Hackney Bridge <span>· Order Alerts</span></h1>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- New Order Form -->
+  <div class="card">
+    <h2>New Order</h2>
+    <form id="orderForm">
+      <div class="grid-3">
+        <div class="form-row">
+          <label for="vendorName">Vendor / Stall Name *</label>
+          <input id="vendorName" type="text" placeholder="e.g. Bao Station" required />
+        </div>
+        <div class="form-row">
+          <label for="customerName">Customer Name</label>
+          <input id="customerName" type="text" placeholder="e.g. Ahmed" />
+        </div>
+        <div class="form-row">
+          <label for="customerPhone">Customer Phone *</label>
+          <input id="customerPhone" type="tel" placeholder="e.g. 07911 123456" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="items">Items Ordered</label>
+        <input id="items" type="text" placeholder="e.g. Tonkotsu Ramen, Gyoza × 3" />
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+          <span>➕</span> Add Order
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Active Orders -->
+  <div class="card">
+    <h2>
+      Active Orders
+      <span id="notifyModeBadge" class="notify-mode-badge">loading…</span>
+    </h2>
+    <div id="orderCount"></div>
+    <div id="orderList" class="order-list"></div>
+  </div>
+
+</div>
+
+<script>
+  const API = "";
+
+  // Fetch server config (notification mode) once on load
+  async function loadConfig() {
+    try {
+      const r = await fetch(`${API}/api/config`);
+      if (r.ok) {
+        const { mode } = await r.json();
+        document.getElementById("notifyModeBadge").textContent = mode;
+      }
+    } catch {}
+  }
+
+  // ── Orders ────────────────────────────────────────────────────────────────
+
+  async function loadOrders() {
+    try {
+      const r = await fetch(`${API}/api/orders`);
+      const orders = await r.json();
+      renderOrders(orders);
+    } catch (e) {
+      showToast("Failed to load orders", "error");
+    }
+  }
+
+  function renderOrders(orders) {
+    const list = document.getElementById("orderList");
+    const countEl = document.getElementById("orderCount");
+
+    if (orders.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="icon">🍽️</div><p>No active orders — add one above</p></div>`;
+      countEl.textContent = "";
+      return;
+    }
+
+    countEl.textContent = `${orders.length} active order${orders.length === 1 ? "" : "s"}`;
+
+    list.innerHTML = orders.map(o => `
+      <div class="order-card status-${o.status}" id="order-${o.id}">
+        <div class="order-id">#${o.id}</div>
+        <div class="order-info">
+          <div class="name">${esc(o.customerName)}</div>
+          <div class="vendor">${esc(o.vendorName)}</div>
+          ${o.items ? `<div class="items">${esc(o.items)}</div>` : ""}
+          <div class="phone">${esc(o.customerPhone)}</div>
+        </div>
+        <span class="order-status status-badge-${o.status}">
+          ${o.status === "notified" ? "Notified" : "Pending"}
+        </span>
+        <div class="order-actions">
+          ${o.status === "pending" ? `
+            <button class="btn btn-sm btn-ready" onclick="markReady('${o.id}')">
+              📲 Ready
+            </button>
+          ` : `
+            <button class="btn btn-sm btn-ready" onclick="markReady('${o.id}')">
+              🔁 Re-notify
+            </button>
+          `}
+          <button class="btn btn-sm btn-collected" onclick="markCollected('${o.id}')">
+            ✅ Collected
+          </button>
+          <button class="btn btn-sm btn-danger" onclick="deleteOrder('${o.id}')">
+            ✕
+          </button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+
+  document.getElementById("orderForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+
+    const body = {
+      vendorName: document.getElementById("vendorName").value.trim(),
+      customerName: document.getElementById("customerName").value.trim(),
+      customerPhone: document.getElementById("customerPhone").value.trim(),
+      items: document.getElementById("items").value.trim(),
+    };
+
+    try {
+      const r = await fetch(`${API}/api/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!r.ok) {
+        const { error } = await r.json();
+        throw new Error(error);
+      }
+      const order = await r.json();
+      showToast(`Order #${order.id} added for ${order.customerName || order.customerPhone}`, "success");
+      e.target.reset();
+      loadOrders();
+    } catch (err) {
+      showToast(err.message || "Failed to add order", "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  async function markReady(id) {
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    try {
+      const r = await fetch(`${API}/api/orders/${id}/ready`, { method: "POST" });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Notification failed");
+      showToast(`Customer notified! (Order #${id})`, "success");
+      loadOrders();
+    } catch (err) {
+      showToast(err.message, "error");
+      btn.disabled = false;
+    }
+  }
+
+  async function markCollected(id) {
+    try {
+      await fetch(`${API}/api/orders/${id}/collected`, { method: "POST" });
+      showToast(`Order #${id} marked as collected`, "success");
+      loadOrders();
+    } catch {
+      showToast("Failed to update order", "error");
+    }
+  }
+
+  async function deleteOrder(id) {
+    try {
+      await fetch(`${API}/api/orders/${id}`, { method: "DELETE" });
+      loadOrders();
+    } catch {
+      showToast("Failed to delete order", "error");
+    }
+  }
+
+  // ── Toast ──────────────────────────────────────────────────────────────────
+
+  function showToast(msg, type = "success") {
+    const t = document.createElement("div");
+    t.className = `toast ${type}`;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+
+  function esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+
+  loadConfig();
+  loadOrders();
+  // Poll every 10 s so multiple staff devices stay in sync
+  setInterval(loadOrders, 10_000);
+</script>
+</body>
+</html>
